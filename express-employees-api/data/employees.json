@@ -1,0 +1,16 @@
+{
+    "employees": [
+      {
+        "name": "John",
+        "email": "john@ss.com"
+      },
+      {
+        "name": "Jane",
+        "email": "jane@ss.com"
+      },
+      {
+        "name": "Jeff",
+        "email": "jeff@ss.com"
+      }
+    ]
+}

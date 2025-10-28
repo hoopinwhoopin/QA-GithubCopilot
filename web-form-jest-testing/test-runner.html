@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Test Runner</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px; 
+            background-color: #f5f5f5; 
+        }
+        .test-container { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-result { 
+            padding: 10px; 
+            margin: 5px 0; 
+            border-radius: 4px; 
+        }
+        .pass { 
+            background-color: #d4edda; 
+            color: #155724; 
+            border: 1px solid #c3e6cb; 
+        }
+        .fail { 
+            background-color: #f8d7da; 
+            color: #721c24; 
+            border: 1px solid #f5c6cb; 
+        }
+        .test-suite { 
+            border-left: 4px solid #007bff; 
+            padding-left: 15px; 
+            margin: 10px 0; 
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .summary {
+            font-weight: bold;
+            font-size: 18px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Manual Test Runner for Web Form App</h1>
+    <p>This page provides basic validation testing when Node.js is not available.</p>
+    
+    <div class="test-container">
+        <button onclick="runValidationTests()">Run Validation Tests</button>
+        <button onclick="runFormTests()">Run Form Integration Tests</button>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="clearResults()">Clear Results</button>
+    </div>
+
+    <div id="test-results"></div>
+
+    <!-- Include the validation script -->
+    <script src="js/validate.js"></script>
+    
+    <script>
+        let testResults = [];
+        
+        function createTestDOM(usernameValue, emailValue) {
+            // Create a temporary form in memory for testing
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = `
+                <form id="test-registrationForm">
+                    <input type="text" id="test-username" value="${usernameValue || ''}">
+                    <input type="email" id="test-email" value="${emailValue || ''}">
+                </form>
+            `;
+            document.body.appendChild(tempDiv);
+            
+            // Temporarily override getElementById for our test
+            const originalGetElementById = document.getElementById;
+            document.getElementById = function(id) {
+                if (id === 'username') return document.getElementById('test-username');
+                if (id === 'email') return document.getElementById('test-email');
+                return originalGetElementById.call(this, id);
+            };
+            
+            return function cleanup() {
+                document.getElementById = originalGetElementById;
+                document.body.removeChild(tempDiv);
+            };
+        }
+        
+        function runTest(testName, testFunction) {
+            try {
+                const result = testFunction();
+                testResults.push({ name: testName, passed: result, error: null });
+                return result;
+            } catch (error) {
+                testResults.push({ name: testName, passed: false, error: error.message });
+                return false;
+            }
+        }
+        
+        function expect(actual) {
+            return {
+                toBe: (expected) => actual === expected,
+                toContain: (expected) => Array.isArray(actual) ? actual.includes(expected) : actual.includes(expected),
+                toEqual: (expected) => JSON.stringify(actual) === JSON.stringify(expected),
+                toHaveLength: (expected) => actual.length === expected
+            };
+        }
+        
+        function runValidationTests() {
+            clearResults();
+            addTestSuite("Validation Tests");
+            
+            // Test empty username
+            runTest("Empty username returns error", () => {
+                const cleanup = createTestDOM('', 'test@example.com');
+                const result = validateRegistrationForm();
+                cleanup();
+                return expect(result).toContain('Username is required.');
+            });
+            
+            // Test short username
+            runTest("Short username returns error", () => {
+                const cleanup = createTestDOM('ab', 'test@example.com');
+                const result = validateRegistrationForm();
+                cleanup();
+                return expect(result).toContain('Username must be at least 3 characters long.');
+            });
+            
+            // Test empty email
+            runTest("Empty email returns error", () => {
+                const cleanup = createTestDOM('validuser', '');
+                const result = validateRegistrationForm();
+                cleanup();
+                return expect(result).toContain('Email is required.');
+            });
+            
+            // Test invalid email
+            runTest("Invalid email returns error", () => {
+                const cleanup = createTestDOM('validuser', 'invalid-email');
+                const result = validateRegistrationForm();
+                cleanup();
+                return expect(result).toContain('Please enter a valid email address.');
+            });
+            
+            // Test valid input
+            runTest("Valid input returns no errors", () => {
+                const cleanup = createTestDOM('validuser', 'test@example.com');
+                const result = validateRegistrationForm();
+                cleanup();
+                return expect(result).toEqual([]);
+            });
+            
+            // Test whitespace handling
+            runTest("Whitespace is trimmed from username", () => {
+                const cleanup = createTestDOM('  validuser  ', 'test@example.com');
+                const result = validateRegistrationForm();
+                cleanup();
+                return !result.includes('Username is required.') && !result.includes('Username must be at least 3 characters long.');
+            });
+            
+            displayResults();
+        }
+        
+        function runFormTests() {
+            clearResults();
+            addTestSuite("Form Integration Tests");
+            
+            // Test form elements exist
+            runTest("Form elements exist", () => {
+                const form = document.getElementById('registrationForm');
+                const username = document.getElementById('username');
+                const email = document.getElementById('email');
+                const errorDiv = document.getElementById('errorMessages');
+                const successDiv = document.getElementById('successMessage');
+                
+                return form && username && email && errorDiv && successDiv;
+            });
+            
+            // Test form attributes
+            runTest("Form inputs have correct attributes", () => {
+                const username = document.getElementById('username');
+                const email = document.getElementById('email');
+                
+                return username.type === 'text' && 
+                       username.name === 'username' &&
+                       email.type === 'email' && 
+                       email.name === 'email' &&
+                       username.hasAttribute('required') &&
+                       email.hasAttribute('required');
+            });
+            
+            displayResults();
+        }
+        
+        function runAllTests() {
+            runValidationTests();
+            setTimeout(() => {
+                runFormTests();
+            }, 100);
+        }
+        
+        function addTestSuite(suiteName) {
+            const resultsDiv = document.getElementById('test-results');
+            const suiteDiv = document.createElement('div');
+            suiteDiv.className = 'test-suite';
+            suiteDiv.innerHTML = `<h3>${suiteName}</h3>`;
+            resultsDiv.appendChild(suiteDiv);
+        }
+        
+        function displayResults() {
+            const resultsDiv = document.getElementById('test-results');
+            
+            testResults.forEach(result => {
+                const testDiv = document.createElement('div');
+                testDiv.className = `test-result ${result.passed ? 'pass' : 'fail'}`;
+                testDiv.innerHTML = `
+                    <strong>${result.passed ? '✓' : '✗'} ${result.name}</strong>
+                    ${result.error ? `<br><small>Error: ${result.error}</small>` : ''}
+                `;
+                resultsDiv.appendChild(testDiv);
+            });
+            
+            // Add summary
+            const passed = testResults.filter(r => r.passed).length;
+            const total = testResults.length;
+            const summaryDiv = document.createElement('div');
+            summaryDiv.className = `summary ${passed === total ? 'pass' : 'fail'}`;
+            summaryDiv.innerHTML = `Tests: ${passed}/${total} passed`;
+            resultsDiv.appendChild(summaryDiv);
+        }
+        
+        function clearResults() {
+            testResults = [];
+            document.getElementById('test-results').innerHTML = '';
+        }
+        
+        // Auto-run tests when page loads
+        window.addEventListener('DOMContentLoaded', () => {
+            // Wait for the main form to load
+            setTimeout(() => {
+                if (document.getElementById('registrationForm')) {
+                    addTestSuite("Auto-run Basic Tests");
+                    runTest("Main form is loaded", () => {
+                        return document.getElementById('registrationForm') !== null;
+                    });
+                    runTest("Validation function is available", () => {
+                        return typeof validateRegistrationForm === 'function';
+                    });
+                    displayResults();
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>

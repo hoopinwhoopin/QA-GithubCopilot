@@ -1,0 +1,30 @@
+{
+  "name": "web-form-app",
+  "version": "1.0.0",
+  "description": "This project is a simple web application that includes a form for user input. The form collects a username and an email address, and it includes client-side validation to ensure that the inputs are correctly filled out before submission.",
+  "main": "index.js",
+  "keywords": [
+    "form",
+    "validation",
+    "javascript",
+    "html",
+    "testing"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jsdom": "^22.0.0",
+    "typescript": "^5.8.3",
+    "jest-environment-jsdom": "^29.7.0"
+  },
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:verbose": "jest --verbose",
+    "test:unit": "jest js/validate.test.js",
+    "test:integration": "jest js/scripts.test.js",
+    "test:e2e": "jest js/form.e2e.test.js"
+  }
+}
